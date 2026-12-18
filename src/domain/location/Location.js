@@ -3,9 +3,10 @@ import {
   ChoixDuLieuImpossible,
   PaiementImpossible,
 } from '../partage/erreurs.js';
+import { Reservee } from './statuts/Reservee.js';
 
 export class Location {
-  #statut = 'RESERVEE';
+  #statut;
   #lieuDeRecuperation = null;
   #expireLe;
 
@@ -16,12 +17,16 @@ export class Location {
     this.periode = periode;
     this.montant = montant;
     this.#expireLe = expireLe.getTime();
+    this.#statut = new Reservee(expireLe);
     Object.freeze(this);
   }
 
   statut(maintenant) {
-    const estExpiree = this.#statut === 'RESERVEE' && maintenant.getTime() >= this.#expireLe;
-    return estExpiree ? 'EXPIREE' : this.#statut;
+    return this.#statut.au(maintenant).nom;
+  }
+
+  bloqueLeVehicule(maintenant) {
+    return this.#statut.au(maintenant).bloqueLeVehicule;
   }
 
   get expireLe() {
@@ -36,22 +41,18 @@ export class Location {
     if (clientId !== this.clientId) {
       throw new PaiementImpossible('Un client ne peut payer que sa propre réservation');
     }
-    if (this.statut(maintenant) !== 'RESERVEE') {
-      throw new PaiementImpossible('Cette réservation est déjà payée, annulée ou expirée');
-    }
+    const statutSuivant = this.#statut.au(maintenant).payer();
     if (!montant.estEgalA(this.montant)) {
       throw new PaiementImpossible('Le montant payé ne correspond pas au prix de la location');
     }
-    this.#statut = 'PAYEE';
+    this.#statut = statutSuivant;
   }
 
   choisirLieuDeRecuperation(clientId, lieu) {
     if (clientId !== this.clientId) {
       throw new ChoixDuLieuImpossible('Un client ne peut choisir le lieu que de sa propre location');
     }
-    if (this.#statut !== 'PAYEE') {
-      throw new ChoixDuLieuImpossible('La location doit être payée avant de choisir le lieu');
-    }
+    this.#statut.verifierChoixDuLieu();
     this.#lieuDeRecuperation = lieu;
   }
 
@@ -59,12 +60,6 @@ export class Location {
     if (clientId !== this.clientId) {
       throw new AnnulationImpossible('Un client ne peut annuler que sa propre réservation');
     }
-    if (this.#statut === 'PAYEE') {
-      throw new AnnulationImpossible('Une location déjà payée ne peut pas être annulée');
-    }
-    if (this.#statut === 'ANNULEE') {
-      throw new AnnulationImpossible('Cette réservation est déjà annulée');
-    }
-    this.#statut = 'ANNULEE';
+    this.#statut = this.#statut.annuler();
   }
 }

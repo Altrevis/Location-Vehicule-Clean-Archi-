@@ -1,8 +1,6 @@
-const STATUTS_BLOQUANTS = ['RESERVEE', 'PAYEE'];
-
 function bloque(location, vehicule, periode, maintenant) {
   return (
-    STATUTS_BLOQUANTS.includes(location.statut(maintenant)) &&
+    location.bloqueLeVehicule(maintenant) &&
     location.vehiculeId === vehicule.id &&
     location.periode.chevauche(periode)
   );

@@ -4,6 +4,7 @@ import { Client } from '../src/domain/client/Client.js';
 import { LieuDeRecuperation } from '../src/domain/location/LieuDeRecuperation.js';
 import { Periode } from '../src/domain/location/Periode.js';
 import { reserver } from '../src/domain/location/reservation.js';
+import { StatutLocation } from '../src/domain/location/statuts/StatutLocation.js';
 import { Montant } from '../src/domain/partage/Montant.js';
 import {
   AnnulationImpossible,
@@ -157,4 +158,17 @@ test("une location payée n'expire pas", () => {
     () => louer('2027-01-10', '2027-01-12', [location], clio, MIDI_30),
     VehiculeIndisponible,
   );
+});
+
+test("un nouveau statut s'ajoute par extension et refuse toute action par défaut", () => {
+  class Terminee extends StatutLocation {
+    constructor() {
+      super('TERMINEE', { bloqueLeVehicule: false });
+    }
+  }
+  const terminee = new Terminee();
+  assert.equal(terminee.au(MIDI), terminee);
+  assert.throws(() => terminee.payer(), PaiementImpossible);
+  assert.throws(() => terminee.annuler(), AnnulationImpossible);
+  assert.throws(() => terminee.verifierChoixDuLieu(), ChoixDuLieuImpossible);
 });
