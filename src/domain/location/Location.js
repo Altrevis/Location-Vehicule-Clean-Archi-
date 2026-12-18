@@ -4,20 +4,18 @@ import {
   PaiementImpossible,
 } from '../partage/erreurs.js';
 
-const DELAI_DE_PAIEMENT = 30 * 60 * 1000;
-
 export class Location {
   #statut = 'RESERVEE';
   #lieuDeRecuperation = null;
   #expireLe;
 
-  constructor({ id, clientId, vehicule, periode, reserveeLe }) {
+  constructor({ id, clientId, vehiculeId, periode, montant, expireLe }) {
     this.id = id;
     this.clientId = clientId;
-    this.vehiculeId = vehicule.id;
+    this.vehiculeId = vehiculeId;
     this.periode = periode;
-    this.montant = vehicule.prixPour(periode);
-    this.#expireLe = reserveeLe.getTime() + DELAI_DE_PAIEMENT;
+    this.montant = montant;
+    this.#expireLe = expireLe.getTime();
     Object.freeze(this);
   }
 
@@ -68,13 +66,5 @@ export class Location {
       throw new AnnulationImpossible('Cette réservation est déjà annulée');
     }
     this.#statut = 'ANNULEE';
-  }
-
-  bloque(vehicule, periode, maintenant) {
-    return (
-      ['RESERVEE', 'PAYEE'].includes(this.statut(maintenant)) &&
-      this.vehiculeId === vehicule.id &&
-      this.periode.chevauche(periode)
-    );
   }
 }
